@@ -1,17 +1,17 @@
-import {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize} from "./journeys.js";
+import {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize} from "./journeys.js?v=2";
 'use strict';
 const el=id=>document.getElementById(id);
 const icon=(name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${artwork[name]}</svg>`;
 const main=el('main'), modal=el('modal');
 let agency='dylan',profile=agencies.dylan,state=null;
 const link=(path='',owner=agency)=>'#/'+owner+(path?'/'+path:'');
-const paths=Object.keys(campaigns),modes=Object.keys(experiences);
+const paths=Object.keys(campaigns).filter(k=>!campaigns[k].special),modes=Object.keys(experiences);
 const button=(label,act,cl='plain')=>`<button type="button" class="${cl}" data-act="${act}">${label}</button>`;
 const avatar=()=>profile.photo?'<img class="portrait" src="/dh26/assets/dylan.jpg" alt="Dylan Haysbert">':`<span class="portrait monogram">${icon('UsersRound',26)}</span>`;
 const logo=()=>`<a class="logo" href="${link()}"><img src="/dh26/assets/mark.svg" alt="" width="40" height="40"><span>${profile.brand}<small>${'Insurance Producer'}</small></span></a>`;
 function agent(){return `<div class="byline">${avatar()}<div><strong>${profile.name}</strong><span>${profile.legal}</span><span>${profile.credentials}</span></div></div>`;}
 function options(mode='review',labels=false){return paths.map(k=>{let c=campaigns[k];return `<a class="option" href="${link(k+'/'+mode)}"><span class="option-ico">${icon(c.icon,21)}</span><span>${labels?c.title:c.navigation}${labels?'<small>'+c.blurb+'</small>':''}</span></a>`}).join('')}
-function other(){return '<div class="other"><span>Also available</span><a href="/life">Life</a><a href="/business">Business</a><a href="/rental">Rental property</a></div>'}
+function other(){return '<div class="other"><span>Also available</span><a href="#/dylan/life/review">Life</a><a href="#/dylan/business/review">Business</a><a href="#/dylan/rental/review">Rental property</a></div>'}
 function navigation(){return `<button class="drop-trigger" data-act="coverage" aria-expanded="false" aria-controls="coverage-list">Coverage ${icon('ChevronDown',16)}</button><a href="${link('how')}">How it works</a><a href="${link('about')}">About ${profile.photo?'Dylan':'us'}</a><button data-act="partners">For partners</button>`;}
 function chrome(quiet=false){
  el('mast').innerHTML=`<div class="nav limit ${quiet?'compact':''}">${logo()}${quiet?'':`<nav aria-label="Site navigation">${navigation()}<div id="coverage-list" hidden>${options('review')}${other()}</div></nav>`}<div class="actions">${button(icon('Phone',18)+'<span>Contact '+profile.first+'</span>','contact','contact-nav')}${quiet?'<a class="plain home-return" href="'+link()+'">Home</a>':'<a href="'+link('quote')+'" class="btn small">Get a quote</a>'+button(icon('Menu',26)+'<span class="sr">Open menu</span>','menu','mobile-toggle')}</div></div>`;
@@ -85,6 +85,7 @@ function route(){
  if(modal.open)modal.close();state=null;
  const [office,path,mode,src]=location.hash.replace(/^#\/?/,'').split('/');
  if(office==='quote')pick('quote');
+ else if(office==='dylan'&&Object.hasOwn(campaigns,path)&&campaigns[path].special&&mode==='review')begin(path,mode,'Website');
  else if(office==='dylan'&&paths.includes(path)&&modes.includes(mode))begin(path,mode,src==='partner'?'Partner checklist':'Website');
  else if(office==='dylan'&&modes.includes(path))pick(path);
  else home(office==='coverage'?'coverage':['how','about'].includes(path)?path:null);

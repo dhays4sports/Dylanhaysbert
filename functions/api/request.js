@@ -19,6 +19,7 @@ export async function onRequest({request,env}) {
  if(slot!==null&&(method!=='call'||!has(windows,slot)))return reply(400);
  if(typeof customer!=='string'||customer.length>70||!/[\p{L}]/u.test(customer)||/[\p{C}<>\u2028\u2029]/u.test(customer)||typeof reach!=='string'||reach.length>180)return reply(400);
  if(method==='email'?!/^[^\s@<>\x00-\x1f]+@[^\s@<>\x00-\x1f]+\.[^\s@<>\x00-\x1f]+$/.test(reach):(!/^[+0-9() .-]{10,24}$/.test(reach)||!/^1?\d{10}$/.test(reach.replace(/\D/g,''))))return reply(400);
+ if(campaigns[key].special&&mode!=="review")return reply(400);
  const qs=questions(key,mode,a);
  if(!a[qs[0].id]||Object.keys(a).some(k=>!qs.some(q=>q.id===k)))return reply(400);
  for(const q of qs){
@@ -31,7 +32,7 @@ export async function onRequest({request,env}) {
  let record=counts.get(ip);
  if(!record||record.until<=now)record={n:0,until:now+60000};
  counts.set(ip,record);if(++record.n>5||counts.size>3000)return reply(429);
- const urgent=a.time==='urgent'||a.topic==='notice';
+ const urgent=key==='rush'||a.time==='urgent'||a.topic==='notice';
  const subject=(urgent?'[Time sensitive] ':'')+'DylanHaysbert.com | '+campaigns[key].title+' | '+experiences[mode];
  const text=[subject,'','Name: '+customer,'Reach at: '+reach,...summarize(p).map(row=>row.join(': ')),'Source: '+source,'','The visitor selected permission for '+methods[method].toLowerCase()+' follow-up about this request only.','Request ID: '+p.id].join('\n');
  try{
