@@ -1,0 +1,27 @@
+// Only registered combinations leave the browser. Never retain click IDs or raw URLs.
+export const registry = Object.freeze({
+  renewal_a: ['facebook','paid_social','renewal_pilot','review_a','renewal','review'],
+  renewal_b: ['instagram','paid_social','renewal_pilot','review_b','renewal','review'],
+  buyer_guide: ['partner','referral','buyer_guide','checklist','buyer','value'],
+  condo_post: ['instagram','organic_social','condo_guide','post_a','condo','value'],
+  auto_search: ['google','cpc','household_quote','search_a','bundle','quote'],
+  buyer_qr: ['local','qr','buyer_guide','flyer_a','buyer','value']
+});
+const tags=['utm_source','utm_medium','utm_campaign','utm_content'];
+export function makeLink(id){
+  const row=registry[id];
+  const params=new URLSearchParams(tags.map((k,i)=>[k,row[i]]));
+  return 'https://dylanhaysbert.com/?'+params+'#/dylan/'+row[4]+'/'+row[5]+(id==='buyer_guide'?'/partner':'');
+}
+export function originCode(search,hash){
+  const params=new URLSearchParams(search);
+  if(!tags.some(k=>params.has(k)))return hash==='#/dylan/buyer/value/partner'?'partner_link':'unattributed';
+  return Object.keys(registry).find(id=>tags.every((k,i)=>params.getAll(k).length===1&&params.get(k)===registry[id][i]))||'unrecognized';
+}
+export function attribution(code){
+  if(typeof code==='string'&&Object.hasOwn(registry,code)){
+    const [source,medium,campaign,creative,topic,journey]=registry[code];
+    return {code,source,medium,campaign,creative,topic,journey};
+  }
+  return {code:['partner_link','unattributed'].includes(code)?code:code==null?'unattributed':'unrecognized'};
+}

@@ -1,3 +1,4 @@
+import {attribution} from '../../dh26/attribution.js';
 import {questions,methods,windows,campaigns,experiences,summarize} from '../../dh26/journeys.js';
 const counts=new Map();
 const reply=status=>Response.json({ok:status===200},{status,headers:{'Cache-Control':'no-store'}});
@@ -32,9 +33,12 @@ export async function onRequest({request,env}) {
  let record=counts.get(ip);
  if(!record||record.until<=now)record={n:0,until:now+60000};
  counts.set(ip,record);if(++record.n>5||counts.size>3000)return reply(429);
+ const tag=attribution(p.acquisition);
  const urgent=key==='rush'||a.time==='urgent'||a.topic==='notice';
  const subject=(urgent?'[Time sensitive] ':'')+'DylanHaysbert.com | '+campaigns[key].title+' | '+experiences[mode];
- const text=[subject,'','Name: '+customer,'Reach at: '+reach,...summarize(p).map(row=>row.join(': ')),'Source: '+source,'','The visitor selected permission for '+methods[method].toLowerCase()+' follow-up about this request only.','Request ID: '+p.id].join('\n');
+ const text=[subject,'','Name: '+customer,'Reach at: '+reach,...summarize(p).map(row=>row.join(': ')),'Entry: '+source,'Acquisition code: '+tag.code,
+ ...(tag.source?['Tagged channel: '+tag.source+' / '+tag.medium,'Campaign: '+tag.campaign,'Creative: '+tag.creative,'Advertised path: '+tag.topic+' / '+tag.journey]:[]),
+ 'Requested path: '+key+' / '+mode,'Permission version: DH-01','','The visitor selected permission for '+methods[method].toLowerCase()+' follow-up about this request only.','Request ID: '+p.id].join('\n');
  try{
   const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.DH_INTAKE_SEND,'Content-Type':'application/json','Idempotency-Key':'dh-request-'+p.id},body:JSON.stringify({from:'Dylan Haysbert Website <leads@notify.dylanhaysbert.com>',to:['dylan.vtam@farmersagency.com'],subject,text,...(method==='email'?{reply_to:reach}:{})})});
   if(result.ok&&(await result.json()).id)return reply(200);

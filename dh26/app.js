@@ -1,3 +1,5 @@
+import {originCode} from './attribution.js';
+const acquisition=originCode(location.search,location.hash);
 import {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize} from "./journeys.js?v=2";
 'use strict';
 const el=id=>document.getElementById(id);
@@ -36,7 +38,7 @@ function dialog(title,body){
 }
 function direct(){return '<div class="direct"><a class="btn" href="tel:+14083276377">Call (408) 327-6377</a><a class="text" href="sms:+14083276377">Text 408-FARMERS</a><a class="text" href="mailto:dylan.vtam@farmersagency.com">Email Dylan</a></div>'}
 function showPanel(action){
- if(action==='privacy')dialog('About your information','<p>You can read or print your checklist without sharing contact details. Answers stay in this page until you send a request or leave the journey.</p><p>When you request contact, your name, chosen contact details, answers, contact preference and permission go to Dylan Haysbert at Virginia Tam Insurance Agency, Inc. to respond to your request. This site uses Cloudflare for hosting and Resend for email delivery. These providers process information to provide their services.</p><p>Leave out policy numbers, payment details and sensitive personal information. To ask about your information or stop follow-up, contact <a class="text" href="mailto:dylan.vtam@farmersagency.com">dylan.vtam@farmersagency.com</a></p>');
+ if(action==='privacy')dialog('About your information','<p>You can read or print your checklist without sharing contact details. Answers stay in this page until you send a request or leave the journey.</p><p>When you request contact, your name, chosen contact details, answers, contact preference, permission and a campaign label go to Dylan Haysbert at Virginia Tam Insurance Agency, Inc. to respond to your request and understand how people find this service. This site uses Cloudflare for hosting and Resend for email delivery. These providers process information to provide their services.</p><p>Leave out policy numbers, payment details and sensitive personal information. To ask about your information or stop follow-up, contact <a class="text" href="mailto:dylan.vtam@farmersagency.com">dylan.vtam@farmersagency.com</a></p>');
  if(action==='contact')dialog('Contact Dylan',agent()+'<p>Choose how you’d like to reach me. For a time-sensitive request, please call.</p>'+direct()+'<p>Sending a message does not bind or change coverage.</p>');
  if(action==='partners')dialog('Realtors and lenders','<p>Share this checklist with a buyer so they can prepare for closing and contact me directly if they want help.</p><a class="btn full" href="'+link('buyer/value/partner')+'">Open the buyer checklist</a><p>For a question about a closing, get in touch directly.</p>'+direct());
  if(action==='menu')dia
@@ -148,7 +150,7 @@ document.addEventListener('submit',async e=>{
  if(!customer||!/[\p{L}]/u.test(customer)){notice.textContent='Please enter your name.';return}
  if(s.method!=='email'&&(!/^[+0-9() .-]+$/.test(reach)||!/^1?[0-9]{10}$/.test(reach.replace(/\D/g,'')))){notice.textContent='Enter a 10-digit phone number with area code.';return}
  if(s.method==='email'&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(reach)){notice.textContent='Please check your email address.';return}
- const packet={customer,reach,method:s.method,slot:el('slot')?.value||null,key:s.key,mode:s.mode,a:s.a,source:s.source,consent:true,trap:el('trap').value};
+ const packet={acquisition,customer,reach,method:s.method,slot:el('slot')?.value||null,key:s.key,mode:s.mode,a:s.a,source:s.source,consent:true,trap:el('trap').value};
  const json=JSON.stringify(packet);
  if(s.lastBody!==json)s.requestId=crypto.randomUUID();s.lastBody=json;
  s.busy=true;notice.textContent='';submit.textContent='Sending…';
