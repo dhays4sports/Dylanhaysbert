@@ -80,3 +80,4 @@ function summarize(s){
  if(s.method==="call"&&s.slot)out.push(["Preference",windows[s.slot]]);
  return out;
 }
+export {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize};

@@ -1,3 +1,4 @@
+import {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize} from "./journeys.js";
 'use strict';
 const el=id=>document.getElementById(id);
 const icon=(name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${artwork[name]}</svg>`;
@@ -35,7 +36,7 @@ function dialog(title,body){
 }
 function direct(){return '<div class="direct"><a class="btn" href="tel:+14083276377">Call (408) 327-6377</a><a class="text" href="sms:+14083276377">Text 408-FARMERS</a><a class="text" href="mailto:dylan.vtam@farmersagency.com">Email Dylan</a></div>'}
 function showPanel(action){
- if(action==='privacy')dialog('About your information','<p>You can read or print your checklist without sharing contact details. Answers stay in this page until you send a request or leave the journey.</p><p>When you open a draft, the answers go into your messaging app. Review the message and press Send to share it with Dylan Haysbert at Virginia Tam Insurance Agency, Inc. for follow-up.</p><p>Leave out policy numbers, payment details and sensitive personal information. To ask about your information or stop follow-up, contact <a class="text" href="mailto:dylan.vtam@farmersagency.com">dylan.vtam@farmersagency.com</a></p>');
+ if(action==='privacy')dialog('About your information','<p>You can read or print your checklist without sharing contact details. Answers stay in this page until you send a request or leave the journey.</p><p>When you request contact, your name, chosen contact details, answers, contact preference and permission go to Dylan Haysbert at Virginia Tam Insurance Agency, Inc. to respond to your request. This site uses Cloudflare for hosting and Resend for email delivery. These providers process information to provide their services.</p><p>Leave out policy numbers, payment details and sensitive personal information. To ask about your information or stop follow-up, contact <a class="text" href="mailto:dylan.vtam@farmersagency.com">dylan.vtam@farmersagency.com</a></p>');
  if(action==='contact')dialog('Contact Dylan',agent()+'<p>Choose how you’d like to reach me. For a time-sensitive request, please call.</p>'+direct()+'<p>Sending a message does not bind or change coverage.</p>');
  if(action==='partners')dialog('Realtors and lenders','<p>Share this checklist with a buyer so they can prepare for closing and contact me directly if they want help.</p><a class="btn full" href="'+link('buyer/value/partner')+'">Open the buyer checklist</a><p>For a question about a closing, get in touch directly.</p>'+direct());
  if(action==='menu')dia
@@ -120,9 +121,46 @@ document.addEventListener('click',e=>{
 });
 modal.addEventListener('click',e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}});
 function renderContact(s){
- const body=['Hi Dylan, I would like to discuss '+campaigns[s.key].title.toLowerCase()+'.',experiences[s.mode],...summarize(s).map(x=>x.join(' — ')),'Please reply to this message.'].join('\n');
- const email='mailto:dylan.vtam@farmersagency.com?subject='+encodeURIComponent(campaigns[s.key].title+' | '+experiences[s.mode])+'&body='+encodeURIComponent(body);
- const sms='sms:+14083276377'+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(body);
- return progress('Contact Dylan',95)+'<h2 tabindex="-1">How would you like to reach me?</h2><p class="sub">Your answers are ready. Choose email or text, review the draft in your app and press Send. You can also call me directly.</p><div class="direct"><a class="btn full" href="'+email+'">Open email draft</a><a class="text" href="'+sms+'">Open text draft</a><a class="text" href="tel:+14083276377">Call (408) 327-6377</a></div><dl>'+summarize(s).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><p class="caption">If the draft doesn’t open, email dylan.vtam@farmersagency.com. Leave out sensitive information. This request does not bind or change coverage.</p><div class="between">'+button('Back','back','text')+button('Start over','reset','plain')+'</div>';
+ const email=s.method==='email',call=s.method==='call',selected=s.method;
+ return progress('Contact preference',85)+`<h2 tabindex="-1">How should Dylan follow up?</h2>
+ <p class="sub">${campaigns[s.key].title} · ${experiences[s.mode]}</p>
+ <div class="modes" role="group" aria-label="Contact method">${Object.entries(methods).map(([v,label],i)=>`<button data-method="${v}" aria-pressed="${selected===v}">${icon(['MessageCircle','Phone','Mail'][i],18)} ${label}</button>`).join('')}</div>
+ ${selected?`<form id="send-request" method="post" action="/api/request">
+ <div class="person">
+ <label>Your name<input id="customer" autocomplete="name" maxlength="70" required></label>
+ <label>${email?'Email address':'Phone number'}<input id="reach" type="${email?'email':'tel'}" autocomplete="${email?'email':'tel'}" maxlength="${email?180:24}" required></label>
+ ${call?`<label>Preferred call time (optional)<select id="slot">${Object.entries(windows).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`:''}
+ <label hidden>Leave empty<input aria-hidden="true" id="trap" tabindex="-1" autocomplete="off"></label></div>
+ <label class="consent"><input type="checkbox" id="permission" required><span>I agree that Dylan Haysbert at Virginia Tam Insurance Agency, Inc. may respond to this request by ${methods[selected].toLowerCase()}.${selected==='text'?' Message and data rates may apply. Reply STOP to opt out.':''} No purchase required.</span></label>
+ <p id="notice" role="alert"></p><button class="btn full" id="submit" type="submit">${s.mode==='quote'?'Send quote request':'Request follow-up'}</button>
+ <p class="caption">Coverage and pricing require review. This request does not bind or change coverage. ${button('Privacy','privacy','text')}</p></form>`:''}
+ <div class="between">${button('Back','back','text')}${button('Start over','reset','plain')}</div>
+ <a href="tel:+14083276377" class="text">Call Dylan at (408) 327-6377</a>`;
 }
+function receipt(s){return progress('Request sent',100)+`<h2 tabindex="-1">Thanks for reaching out.</h2><p class="sub">Your ${campaigns[s.key].title.toLowerCase()} request was sent to Dylan for follow-up by ${methods[s.method].toLowerCase()}. Please call if you have a deadline.</p><p class="caption">This is a request for contact. Coverage and appointments require confirmation.</p>${direct()}<div class="between"><a class="text" href="#/dylan">Back home</a></div>`}
+document.addEventListener('change',e=>{if(e.target.id==='slot')el('permission').checked=false});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const s=state;
+ if(e.target.id!=='send-request'||s?.stage!=='contact'||s.busy||!el('permission').checked)return;
+ const notice=el('notice'),card=el('journey'),submit=el('submit');
+ const customer=el('customer').value.trim(),reach=el('reach').value.trim();
+ if(!customer||!/[\p{L}]/u.test(customer)){notice.textContent='Please enter your name.';return}
+ if(s.method!=='email'&&(!/^[+0-9() .-]+$/.test(reach)||!/^1?[0-9]{10}$/.test(reach.replace(/\D/g,'')))){notice.textContent='Enter a 10-digit phone number with area code.';return}
+ if(s.method==='email'&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(reach)){notice.textContent='Please check your email address.';return}
+ const packet={customer,reach,method:s.method,slot:el('slot')?.value||null,key:s.key,mode:s.mode,a:s.a,source:s.source,consent:true,trap:el('trap').value};
+ const json=JSON.stringify(packet);
+ if(s.lastBody!==json)s.requestId=crypto.randomUUID();s.lastBody=json;
+ s.busy=true;notice.textContent='';submit.textContent='Sending…';
+ card.querySelectorAll('button,input,select').forEach(c=>c.disabled=true);
+ try{
+  const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...packet,id:s.requestId}),signal:AbortSignal.timeout(15000)});
+  if(!r.ok||(await r.json()).ok!==true)throw Error();
+  if(state!==s)return;
+  delete s.lastBody;s.stage='receipt';step()
+ }catch{
+  if(state!==s)return;
+  notice.innerHTML='We couldn’t confirm delivery. Please try again or contact Dylan directly.'+direct();
+  submit.textContent='Try again';card.querySelectorAll('button,input,select').forEach(c=>c.disabled=false)
+ }finally{s.busy=false}
+});
 window.addEventListener('hashchange',route);route();
