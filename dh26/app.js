@@ -1,4 +1,4 @@
-import {originCode} from './attribution.js';
+import {originCode} from './attribution.js?v=rt01';
 const acquisition=originCode(location.search,location.hash);
 import {agencies,questions,checklist,methods,windows,experiences,campaigns,summarize} from "./journeys.js?v=2";
 'use strict';
