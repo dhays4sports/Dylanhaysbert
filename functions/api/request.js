@@ -72,7 +72,7 @@ async function writeReceipt(env,record,notification,debug=false){
    const key=await crypto.subtle.importKey('raw',encoder.encode(env.DH_RECEIPT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
    const bytes=await crypto.subtle.sign('HMAC',key,encoder.encode(stamp+'.'+body));
    const signature=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
-   const r=await fetch('https://coveragefit.com/api/lead/dylan',{method:'POST',redirect:'error',headers:{'content-type':'application/json','x-dh-time':stamp,'x-dh-signature':signature},body,signal:AbortSignal.timeout(1700)});
+   const r=await fetch('https://coveragefit.com/api/lead/dylan',{method:'POST',redirect:'manual',headers:{'content-type':'application/json','x-dh-time':stamp,'x-dh-signature':signature},body,signal:AbortSignal.timeout(1700)});
    if(debug && r.status!==200)return "HTTP "+r.status+" "+(r.headers.get("cf-mitigated")==="challenge"?"challenge":"");
    if(r.status===200&&(await r.json()).ok===true)return 'saved';
    if(r.status===409)return 'conflict';
