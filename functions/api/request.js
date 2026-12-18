@@ -40,7 +40,7 @@ export async function onRequest(context) {
  const snapshot={id:p.id,tag:tag.code,topic:key,journey:mode,method,timing:urgent?'urgent':a.time||'unknown',permission:'DH-01'};
  const started=await writeReceipt(env,snapshot,'pending');
  if(started==='conflict')return reply(409);
- const subject=(urgent?'[Time sensitive] ':'')+'DylanHaysbert.com | '+campaigns[key].title+' | '+experiences[mode];
+ const subject=(urgent?'[Time sensitive] ':'')+'DylanHaysbert.com | '+campaigns[key].title+' | '+experiences[mode]+' | DH-'+p.id.slice(-12);
  const text=[subject,'','Name: '+customer,'Reach at: '+reach,...summarize(p).map(row=>row.join(': ')),'Entry: '+source,'Acquisition code: '+tag.code,
  ...(tag.source?['Tagged channel: '+tag.source+' / '+tag.medium,'Campaign: '+tag.campaign,'Creative: '+tag.creative,'Advertised path: '+tag.topic+' / '+tag.journey]:[]),
  'Requested path: '+key+' / '+mode,'Permission version: DH-01','','The visitor selected permission for '+methods[method].toLowerCase()+' follow-up about this request only.','Request ID: '+p.id].join('\n');
