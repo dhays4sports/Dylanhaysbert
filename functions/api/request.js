@@ -8,7 +8,7 @@ export async function onRequest(context) {
  if(request.method!=='POST')return reply(405);
  const url=new URL(request.url);
  if(!['dylanhaysbert.com','www.dylanhaysbert.com'].includes(url.hostname)||request.headers.get('origin')!==url.origin||url.protocol!=='https:')return reply(403);
- if(!env.DH_INTAKE_SEND)return reply(503);
+ if(!env.DH_INTAKE_SEND&&!env.DH_AZ_NATIVE)return reply(503);
  if(!/^application\/json\b/i.test(request.headers.get('content-type')||'')||Number(request.headers.get('content-length'))>4096)return reply(400);
  let p;
  try {
@@ -38,35 +38,60 @@ export async function onRequest(context) {
  const urgent=key==='rush'||a.time==='urgent'||a.topic==='notice';
  p.id=p.id.toLowerCase();
  const snapshot={id:p.id,tag:tag.code,topic:key,journey:mode,method,timing:urgent?'urgent':a.time||'unknown',permission:'DH-01'};
- const started=await writeReceipt(env,snapshot,'pending');
+ const native=method!=='email'&&!!env.DH_AZ_NATIVE;
+ const started=await writeReceipt(env,snapshot,'pending',native?'reserve':undefined);
  if(started==='conflict')return reply(409);
  const subject=(urgent?'[Time sensitive] ':'')+'DylanHaysbert.com | '+campaigns[key].title+' | '+experiences[mode]+' | DH-'+p.id.slice(-12);
  const text=[subject,'','Name: '+customer,'Reach at: '+reach,...summarize(p).map(row=>row.join(': ')),'Entry: '+source,'Acquisition code: '+tag.code,
  ...(tag.source?['Tagged channel: '+tag.source+' / '+tag.medium,'Campaign: '+tag.campaign,'Creative: '+tag.creative,'Advertised path: '+tag.topic+' / '+tag.journey]:[]),
  'Requested path: '+key+' / '+mode,'Permission version: DH-01','','The visitor selected permission for '+methods[method].toLowerCase()+' follow-up about this request only.','Request ID: '+p.id].join('\n');
+ const mail=async()=>{
+ if(!env.DH_INTAKE_SEND)return 'failed';
  let outcome='uncertain';
  try{
   const result=await fetch('https://api.resend.com/emails',{signal:AbortSignal.timeout(9000),method:'POST',headers:{Authorization:'Bearer '+env.DH_INTAKE_SEND,'Content-Type':'application/json','Idempotency-Key':'dh-request-'+p.id},body:JSON.stringify({from:'Dylan Haysbert Website <leads@notify.dylanhaysbert.com>',to:['dylan.vtam@farmersagency.com'],subject,text,...(method==='email'?{reply_to:reach}:{})})});
   if(result.ok&&(await result.json()).id)outcome='accepted';
   else if(result.status>=400&&result.status<500)outcome='failed';
  }catch{}
+ return outcome;
+ };
+ const dispatch=async()=>{
+   if(!native)return undefined;
+   if(started!=='send')return started==='accepted'?'accepted':undefined;
+   let status='uncertain';
+   try{
+     const hook=new URL(env.DH_AZ_NATIVE);
+     if(hook.origin!=='https://app.agencyzoom.com'||!/^\/v1\/api\/lead\/webhook\/[\w-]+$/.test(hook.pathname)||hook.search||hook.hash)throw Error();
+     const [firstname,...rest]=customer.trim().split(/\s+/);
+     const notes=['DylanHaysbert.com | Request ID: '+p.id,'Requested contact only: '+methods[method],...text.split('\n').slice(4,-1)].join('\n');
+     const r=await fetch(hook.href,{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({firstname,...(rest.length?{lastname:rest.join(' ')}:{}),phone:reach.replace(/\D/g,'').slice(-10),notes}),signal:AbortSignal.timeout(7500)});
+     if(r.ok&&(await r.json()).result==='succeeded')status='accepted';
+     else if(r.status>=400&&r.status<500)status='failed';
+   }catch{}
+   await writeReceipt(env,snapshot,'pending',status);
+   return status;
+ };
+ const [outcome,crm]=await Promise.all([mail(),dispatch()]);
  const finish=writeReceipt(env,snapshot,outcome);
  if(context.waitUntil)context.waitUntil(finish);else await finish;
- return reply(outcome==='accepted'?200:502)
+ return reply(crm==='accepted'||outcome==='accepted'?200:502)
 }
 
 // Explicit metadata projection. Never include answers, customer name, email, phone or URL.
 const encoder=new TextEncoder();
-async function writeReceipt(env,record,notification){
+async function writeReceipt(env,record,notification,crm){
  if(!env.DH_RECEIPT_SECRET)return 'disabled';
- for(let n=0;n<2;n++){
+ for(let n=0;n<(crm==='reserve'?1:2);n++){
   try{
-   const stamp=String(Date.now()),body=JSON.stringify({...record,notification});
+   const stamp=String(Date.now()),body=JSON.stringify({...record,notification,crm});
    const key=await crypto.subtle.importKey('raw',encoder.encode(env.DH_RECEIPT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
    const bytes=await crypto.subtle.sign('HMAC',key,encoder.encode(stamp+'.'+body));
    const signature=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
    const r=await fetch('https://coveragefit.com/api/lead/dylan',{method:'POST',redirect:'manual',headers:{'content-type':'application/json','x-dh-time':stamp,'x-dh-signature':signature},body,signal:AbortSignal.timeout(1700)});
-   if(r.status===200&&(await r.json()).ok===true)return 'saved';
+   if(r.status===200){
+     const result=await r.json();
+     if(result.ok===true)return crm==='reserve'?(result.dispatch||'unavailable'):'saved';
+   }
    if(r.status===409)return 'conflict';
    if(r.status<500)break;
   }catch{}
