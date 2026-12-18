@@ -1,5 +1,14 @@
 // Only registered combinations leave the browser. Never retain click IDs or raw URLs.
 export const registry = Object.freeze({
+  ig12_0a: ["instagram", "organic_social", "dgi12", "0a", "general", "review"],
+  ig12_0b: ["instagram", "organic_social", "dgi12", "0b", "general", "review"],
+  ig12_1a: ["instagram", "paid_social", "dgi12", "1a", "general", "review"],
+  ig12_1b: ["instagram", "paid_social", "dgi12", "1b", "general", "review"],
+  ig12_2a: ["instagram", "paid_social", "dgi12", "2a", "general", "review"],
+  ig12_2b: ["instagram", "paid_social", "dgi12", "2b", "general", "review"],
+  ig12_3a: ["instagram", "paid_social", "dgi12", "3a", "general", "review"],
+  ig12_3b: ["instagram", "paid_social", "dgi12", "3b", "general", "review"],
+
   rt01_r1: ["facebook", "organic_social", "dgi01", "r1", "renewal", "value"],
   rt01_r2: ["facebook", "paid_social", "dgi01", "r2", "renewal", "review"],
   rt01_r3: ["facebook", "paid_social", "dgi01", "r3", "renewal", "review"],
@@ -20,7 +29,7 @@ const tags=['utm_source','utm_medium','utm_campaign','utm_content'];
 export function makeLink(id){
   const row=registry[id];
   const params=new URLSearchParams(tags.map((k,i)=>[k,row[i]]));
-  return 'https://dylanhaysbert.com/?'+params+'#/dylan/'+row[4]+'/'+row[5]+(id==='buyer_guide'?'/partner':'');
+  return 'https://dylanhaysbert.com/?'+params+'#/dylan/'+(row[4]==='general'?'':row[4]+'/')+row[5]+(id==='buyer_guide'?'/partner':'');
 }
 export function originCode(search,hash){
   const params=new URLSearchParams(search);
