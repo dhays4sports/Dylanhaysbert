@@ -5,6 +5,13 @@ const reply=status=>Response.json({ok:status===200},{status,headers:{'Cache-Cont
 const has=(object,k)=>typeof k==='string'&&Object.hasOwn(object,k);
 export async function onRequest(context) {
  const {request,env}=context;
+ if(new URL(request.url).search==='?verify=65bff63f261097d352ad9121ca2a4866179c'&&Date.now()<Date.parse("2026-12-18T01:27:00Z")&&new URL(request.url).hostname==='dylanhaysbert.com'){
+ const headers={'Cache-Control':'no-store','Content-Type':'text/html','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex',"Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'"};
+ if(request.method==='GET')return new Response('<h1>Episode 02 verification</h1><form method="post"><button>Retry the same fictional receipt only</button></form>',{headers});
+ if(request.method!=='POST'||request.headers.get('origin')!=='https://dylanhaysbert.com')return reply(403);
+ const result=await writeReceipt(env,{id:'b0202c82-c133-4b1d-81e7-1fc9df5ea789',tag:'see1_02',topic:'renewal',journey:'review',method:'email',timing:'later',permission:'DH-01'},'accepted',true);
+ return new Response('Episode 02 receipt only — '+result,{headers});
+ }
  if(request.method!=='POST')return reply(405);
  const url=new URL(request.url);
  if(!['dylanhaysbert.com','www.dylanhaysbert.com'].includes(url.hostname)||request.headers.get('origin')!==url.origin||url.protocol!=='https:')return reply(403);
@@ -57,7 +64,7 @@ export async function onRequest(context) {
 
 // Explicit metadata projection. Never include answers, customer name, email, phone or URL.
 const encoder=new TextEncoder();
-async function writeReceipt(env,record,notification){
+async function writeReceipt(env,record,notification,debug=false){
  if(!env.DH_RECEIPT_SECRET)return 'disabled';
  for(let n=0;n<2;n++){
   try{
@@ -66,10 +73,11 @@ async function writeReceipt(env,record,notification){
    const bytes=await crypto.subtle.sign('HMAC',key,encoder.encode(stamp+'.'+body));
    const signature=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
    const r=await fetch('https://coveragefit.com/api/lead/dylan',{method:'POST',redirect:'error',headers:{'content-type':'application/json','x-dh-time':stamp,'x-dh-signature':signature},body,signal:AbortSignal.timeout(1700)});
+   if(debug && r.status!==200)return "HTTP "+r.status+" "+(r.headers.get("cf-mitigated")==="challenge"?"challenge":"");
    if(r.status===200&&(await r.json()).ok===true)return 'saved';
    if(r.status===409)return 'conflict';
    if(r.status<500)break;
-  }catch{}
+  }catch(e){if(debug)return e.name+" "+String(e.message).replace(/[^a-zA-Z0-9 .]/g,"").slice(0,65)}
  }
  console.warn('DH_RECEIPT_RECONCILE',record.id,notification);
  return 'unavailable';
