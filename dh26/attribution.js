@@ -1,5 +1,11 @@
 // Only registered combinations leave the browser. Never retain click IDs or raw URLs.
 export const registry = Object.freeze({
+  see1_01: ["instagram","organic_social","see1","01","general","review"],
+  see1_02: ["instagram","organic_social","see1","02","general","review"],
+  see1_03: ["instagram","organic_social","see1","03","general","review"],
+  see1_04: ["instagram","organic_social","see1","04","general","review"],
+  see1_05: ["instagram","organic_social","see1","05","general","review"],
+  see1_06: ["instagram","organic_social","see1","06","general","review"],
   ig12_0a: ["instagram", "organic_social", "dgi12", "0a", "general", "review"],
   ig12_0b: ["instagram", "organic_social", "dgi12", "0b", "general", "review"],
   ig12_1a: ["instagram", "paid_social", "dgi12", "1a", "general", "review"],
