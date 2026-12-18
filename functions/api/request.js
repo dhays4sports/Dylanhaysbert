@@ -6,7 +6,7 @@ const has=(object,k)=>typeof k==='string'&&Object.hasOwn(object,k);
 export async function onRequest(context) {
  const {request,env}=context;
  if(new URL(request.url).search==='?verify=65bff63f261097d352ad9121ca2a4866179c'&&Date.now()<Date.parse("2026-12-18T01:27:00Z")&&new URL(request.url).hostname==='dylanhaysbert.com'){
- const headers={'Cache-Control':'no-store','Content-Type':'text/html','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex',"Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'"};
+ const headers={'Cache-Control':'no-store','Content-Type':'text/html','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex',"Content-Security-Policy":"default-src 'none'; form-action 'self'; frame-ancestors 'none'"};
  if(request.method==='GET')return new Response('<h1>Episode 02 verification</h1><form method="post"><button>Retry the same fictional receipt only</button></form>',{headers});
  if(request.method!=='POST'||request.headers.get('origin')!=='https://dylanhaysbert.com')return reply(403);
  const result=await writeReceipt(env,{id:'b0202c82-c133-4b1d-81e7-1fc9df5ea789',tag:'see1_02',topic:'renewal',journey:'review',method:'email',timing:'later',permission:'DH-01'},'accepted',true);
